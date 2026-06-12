@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { ProgressProvider, useProgress } from './context/ProgressContext';
 import { Dashboard } from './components/Dashboard';
 import { ModuleViewer } from './components/ModuleViewer';
-import { FinalExam } from './components/FinalExam';
 import { Certificate } from './components/Certificate';
 import { Rocket, ShieldCheck, ArrowRight } from 'lucide-react';
 
 const InnerApp: React.FC = () => {
   const { isLoggedIn, login, username, isDbConnected } = useProgress();
   const [userInput, setUserInput] = useState('');
-  const [view, setView] = useState<'dashboard' | 'module' | 'exam' | 'certificate'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'module' | 'certificate'>('dashboard');
   const [selectedModuleId, setSelectedModuleId] = useState<string>('gsc');
 
   const handleLoginSubmit = (e: React.FormEvent) => {
@@ -95,7 +94,7 @@ const InnerApp: React.FC = () => {
               setSelectedModuleId(id);
               setView('module');
             }}
-            onSelectExam={() => setView('exam')}
+            onSelectCertificate={() => setView('certificate')}
           />
         )}
 
@@ -106,15 +105,9 @@ const InnerApp: React.FC = () => {
           />
         )}
 
-        {view === 'exam' && (
-          <FinalExam 
-            onComplete={() => setView('dashboard')}
-          />
-        )}
-
         {view === 'certificate' && (
           <Certificate 
-            onReset={() => setView('exam')}
+            onReset={() => setView('dashboard')}
           />
         )}
       </main>

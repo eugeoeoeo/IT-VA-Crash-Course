@@ -9,8 +9,7 @@ import { CodeEditorSimulator } from './CodeEditorSimulator';
 import { LandingPageBuilder } from './LandingPageBuilder';
 import { SeoAuditor } from './SeoAuditor';
 import { AnalyticsSimulator } from './AnalyticsSimulator';
-import { ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, Info, Menu } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { ChevronLeft, ChevronRight, CheckCircle2, Info, Menu } from 'lucide-react';
 
 interface ModuleViewerProps {
   moduleId: string;
@@ -18,17 +17,12 @@ interface ModuleViewerProps {
 }
 
 export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) => {
-  const { markChapterComplete, submitQuizScore } = useProgress();
+  const { markChapterComplete, progress } = useProgress();
   const module = modules.find(m => m.id === moduleId) as Module;
 
-  // Nav states: 'c1', 'c2', 'c3', 'lab', 'quiz'
+  // Nav states: 'c1', 'c2', 'c3', 'c4', 'lab'
   const [activeTab, setActiveTab] = useState<string>('c1');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  // Quiz states
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-  const [isQuizSubmitted, setIsQuizSubmitted] = useState(false);
-  const [quizScore, setQuizScore] = useState(0);
 
   // Auto-mark chapters as complete when they land on it
   useEffect(() => {
@@ -39,47 +33,14 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) 
   }, [activeTab, module.id]);
 
   const handleNextTab = () => {
-    if (activeTab === 'c1') setActiveTab('c2');
-    else if (activeTab === 'c2') setActiveTab('c3');
-    else if (activeTab === 'c3') setActiveTab('lab');
-    else if (activeTab === 'lab') setActiveTab('quiz');
-  };
-
-  const handleSelectQuizOption = (questionId: number, optionIdx: number) => {
-    if (isQuizSubmitted) return;
-    setSelectedAnswers({
-      ...selectedAnswers,
-      [questionId]: optionIdx
-    });
-  };
-
-  const handleSubmitQuiz = () => {
-    if (Object.keys(selectedAnswers).length < module.quiz.length) {
-      alert('Please answer all quiz questions before submitting.');
-      return;
-    }
-
-    let correctCount = 0;
-    module.quiz.forEach(q => {
-      if (selectedAnswers[q.id] === q.correctAnswer) {
-        correctCount++;
+    if (activeTab.startsWith('c')) {
+      const currentChapterNum = parseInt(activeTab.substring(1));
+      if (currentChapterNum < module.chapters.length) {
+        setActiveTab(`c${currentChapterNum + 1}`);
+      } else {
+        setActiveTab('lab');
       }
-    });
-
-    const percent = Math.round((correctCount / module.quiz.length) * 100);
-    setQuizScore(percent);
-    setIsQuizSubmitted(true);
-    submitQuizScore(module.id, percent);
-
-    if (percent >= 80) {
-      confetti({ particleCount: 80, spread: 60, origin: { y: 0.8 } });
     }
-  };
-
-  const handleRetakeQuiz = () => {
-    setSelectedAnswers({});
-    setIsQuizSubmitted(false);
-    setQuizScore(0);
   };
 
   // Render Simulator Component based on module ID
@@ -192,7 +153,9 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) 
           <span>Syllabus Menu</span>
         </button>
         <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--color-cyan)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '180px' }}>
-          {activeTab === 'c1' ? 'Ch 1: Foundations' : activeTab === 'c2' ? 'Ch 2: Methods' : activeTab === 'c3' ? 'Ch 3: Diagnostics' : activeTab === 'lab' ? 'Flight Lab' : 'Topic Quiz'}
+          {activeTab.startsWith('c') 
+            ? `Chapter ${activeTab.substring(1)}` 
+            : 'Flight Lab'}
         </div>
         <button 
           className="btn btn-secondary" 
@@ -224,50 +187,34 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) 
         </div>
 
         <div className="module-sidebar-nav">
-          <button 
-            className={`sidebar-nav-item ${activeTab === 'c1' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('c1');
-              setIsSidebarOpen(false);
-            }}
-          >
-            <span>Chapter 1: Foundations</span>
-          </button>
-          <button 
-            className={`sidebar-nav-item ${activeTab === 'c2' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('c2');
-              setIsSidebarOpen(false);
-            }}
-          >
-            <span>Chapter 2: Methods</span>
-          </button>
-          <button 
-            className={`sidebar-nav-item ${activeTab === 'c3' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('c3');
-              setIsSidebarOpen(false);
-            }}
-          >
-            <span>Chapter 3: Diagnostics</span>
-          </button>
+          {module.chapters.map((ch, idx) => (
+            <button 
+              key={ch.id}
+              className={`sidebar-nav-item ${activeTab === `c${idx+1}` ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab(`c${idx+1}`);
+                setIsSidebarOpen(false);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', padding: '10px 16px' }}
+            >
+              <span style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{ch.title.split(':')[0]}</span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'left', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
+                {ch.title.split(':')[1] || ''}
+              </span>
+            </button>
+          ))}
           <button 
             className={`sidebar-nav-item ${activeTab === 'lab' ? 'active' : ''}`}
             onClick={() => {
               setActiveTab('lab');
               setIsSidebarOpen(false);
             }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', padding: '10px 16px' }}
           >
-            <span>Flight Simulator Lab</span>
-          </button>
-          <button 
-            className={`sidebar-nav-item ${activeTab === 'quiz' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('quiz');
-              setIsSidebarOpen(false);
-            }}
-          >
-            <span>Topic Assessment Quiz</span>
+            <span style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>Flight Simulator</span>
+            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'left' }}>
+              Interactive Lab Check
+            </span>
           </button>
         </div>
       </div>
@@ -276,31 +223,15 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) 
       <div className="module-content-pane">
         <div className="module-inner-content">
           {/* Chapter Text Tabs */}
-          {activeTab === 'c1' && (
+          {activeTab.startsWith('c') && (
             <div className="module-text-section">
-              {formatMarkdown(module.chapters[0].content)}
+              {formatMarkdown(module.chapters[parseInt(activeTab.substring(1)) - 1]?.content || '')}
               <button className="btn btn-primary" onClick={handleNextTab} style={{ marginTop: '30px' }}>
-                <span>Next Chapter</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'c2' && (
-            <div className="module-text-section">
-              {formatMarkdown(module.chapters[1].content)}
-              <button className="btn btn-primary" onClick={handleNextTab} style={{ marginTop: '30px' }}>
-                <span>Next Chapter</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'c3' && (
-            <div className="module-text-section">
-              {formatMarkdown(module.chapters[2].content)}
-              <button className="btn btn-primary" onClick={handleNextTab} style={{ marginTop: '30px' }}>
-                <span>Launch Flight Simulator</span>
+                <span>
+                  {parseInt(activeTab.substring(1)) < module.chapters.length 
+                    ? 'Next Chapter' 
+                    : 'Launch Flight Simulator'}
+                </span>
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -311,101 +242,13 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({ moduleId, onBack }) 
             <div>
               {renderSimulator()}
               <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
-                <button className="btn btn-primary" onClick={handleNextTab}>
-                  <span>Proceed to Quiz</span>
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Quiz Tab */}
-          {activeTab === 'quiz' && (
-            <div className="quiz-container glass-panel">
-              <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', marginBottom: '20px' }}>
-                Topic Quiz: {module.title}
-              </h3>
-
-              {!isQuizSubmitted ? (
-                <div>
-                  {module.quiz.map((q, qIdx) => (
-                    <div key={q.id} style={{ marginBottom: '24px' }}>
-                      <p style={{ fontWeight: '600', color: '#f8fafc', marginBottom: '10px' }}>
-                        Q{qIdx + 1}. {q.question}
-                      </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {q.options.map((opt, oIdx) => (
-                          <button 
-                            key={oIdx}
-                            className={`quiz-option ${selectedAnswers[q.id] === oIdx ? 'selected' : ''}`}
-                            onClick={() => handleSelectQuizOption(q.id, oIdx)}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-
-                  <button className="btn btn-primary" onClick={handleSubmitQuiz} style={{ marginTop: '20px' }}>
-                    Submit Quiz Answers
+                {progress.passedLabs.includes(module.id) && (
+                  <button className="btn btn-success" onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>Complete Module & Exit</span>
+                    <CheckCircle2 size={16} />
                   </button>
-                </div>
-              ) : (
-                /* QUIZ RESULT PANEL */
-                <div style={{ textAlign: 'center' }}>
-                  {quizScore >= 80 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <CheckCircle2 size={54} style={{ color: '#10b981', marginBottom: '15px' }} />
-                      <h4 style={{ fontSize: '1.5rem', color: '#10b981' }}>Quiz Passed! ({quizScore}%)</h4>
-                      <p style={{ color: 'var(--text-secondary)', marginTop: '8px', maxWidth: '500px' }}>
-                        Awesome work! You have cleared this topic assessment with an 80% passing grade. This topic is now marked as unlocked and complete.
-                      </p>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <AlertCircle size={54} style={{ color: '#ef4444', marginBottom: '15px' }} />
-                      <h4 style={{ fontSize: '1.5rem', color: '#ef4444' }}>Quiz Failed ({quizScore}%)</h4>
-                      <p style={{ color: 'var(--text-secondary)', marginTop: '8px', maxWidth: '500px' }}>
-                        You scored below the 80% passing threshold (requires at least 4/5 correct). Review the explanations below and try again.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Answers Explanation Review */}
-                  <div style={{ textAlign: 'left', marginTop: '30px', borderTop: '1px solid var(--border-color)', paddingTop: '20px' }}>
-                    <h4 style={{ marginBottom: '15px' }}>Answers Review:</h4>
-                    {module.quiz.map((q, qIdx) => {
-                      const userAns = selectedAnswers[q.id];
-                      const isCorrect = userAns === q.correctAnswer;
-                      return (
-                        <div key={q.id} style={{ marginBottom: '20px', padding: '16px', borderRadius: '8px', border: '1px solid', borderColor: isCorrect ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)', background: isCorrect ? 'rgba(16,185,129,0.02)' : 'rgba(239,68,68,0.02)' }}>
-                          <p style={{ fontWeight: 'bold', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                            {qIdx + 1}. {q.question}
-                          </p>
-                          <p style={{ fontSize: '0.8rem', color: isCorrect ? '#10b981' : '#ef4444', marginTop: '4px' }}>
-                            Your Answer: {q.options[userAns]} {isCorrect ? '(Correct)' : `(Incorrect - Correct: ${q.options[q.correctAnswer]})`}
-                          </p>
-                          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', fontStyle: 'italic' }}>
-                            💡 {q.explanation}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex-center" style={{ gap: '12px', marginTop: '20px' }}>
-                    {quizScore < 80 && (
-                      <button className="btn btn-primary" onClick={handleRetakeQuiz}>
-                        Retake Quiz
-                      </button>
-                    )}
-                    <button className="btn btn-secondary" onClick={onBack}>
-                      Back to Dashboard
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>

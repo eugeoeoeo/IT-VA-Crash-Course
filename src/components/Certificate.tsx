@@ -1,6 +1,6 @@
 import React from 'react';
 import { useProgress } from '../context/ProgressContext';
-import { Award, Printer, RotateCcw } from 'lucide-react';
+import { Award, Printer, Home } from 'lucide-react';
 
 export const Certificate: React.FC<{ onReset: () => void }> = ({ onReset }) => {
   const { username, progress } = useProgress();
@@ -19,7 +19,7 @@ export const Certificate: React.FC<{ onReset: () => void }> = ({ onReset }) => {
     <div style={{ padding: '20px 0', maxWidth: '800px', margin: '0 auto' }}>
       <div className="info-alert hide-on-print" style={{ marginBottom: '30px', justifyContent: 'center' }}>
         <div className="info-alert-text" style={{ textAlign: 'center' }}>
-          🎉 <strong>Congratulations, {username}!</strong> You scored <strong>{progress.examScore}%</strong> on the Final Exam. You are now officially certified as a <strong>Senior Tech VA</strong>!
+          🎉 <strong>Congratulations, {username}!</strong> You have successfully completed all curriculum requirements and mastered all 7 flight simulation labs. You are now officially certified as a <strong>Senior Tech VA</strong>!
         </div>
       </div>
 
@@ -65,9 +65,9 @@ export const Certificate: React.FC<{ onReset: () => void }> = ({ onReset }) => {
           <span>Print / Save PDF</span>
         </button>
         
-        <button className="btn btn-secondary" onClick={onReset} style={{ display: 'flex', gap: '8px' }}>
-          <RotateCcw size={16} />
-          <span>Retake Final Exam</span>
+        <button className="btn btn-secondary" onClick={onReset} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <Home size={16} />
+          <span>Back to Dashboard</span>
         </button>
       </div>
 

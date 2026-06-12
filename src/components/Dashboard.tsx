@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useProgress } from '../context/ProgressContext';
 import { modules } from '../data/courseData';
-import { Award, BookOpen, CheckCircle, Database, HelpCircle, LogOut, Settings, PlayCircle } from 'lucide-react';
+import { Award, BookOpen, CheckCircle, Database, LogOut, Settings, PlayCircle } from 'lucide-react';
 
 interface DashboardProps {
   onSelectModule: (moduleId: string) => void;
-  onSelectExam: () => void;
+  onSelectCertificate: () => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectExam }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectCertificate }) => {
   const { 
     username, 
     logout, 
@@ -26,15 +26,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
   // Calculate overall metrics
   const totalChapters = modules.reduce((acc, m) => acc + m.chapters.length, 0);
   const completedChaptersCount = progress.completedChapters.length;
-  const passedQuizzesCount = progress.passedQuizzes.length;
   const passedLabsCount = progress.passedLabs.length;
   
-  // Total progress percentage (combining chapters, quizzes, and labs)
-  const totalItems = totalChapters + modules.length + modules.length; // chapters + quizzes + labs
-  const completedItems = completedChaptersCount + passedQuizzesCount + passedLabsCount;
+  // Total progress percentage (combining chapters and labs)
+  const totalItems = totalChapters + modules.length; // chapters + labs
+  const completedItems = completedChaptersCount + passedLabsCount;
   const progressPercent = Math.round((completedItems / totalItems) * 100);
 
-  const isExamUnlocked = passedQuizzesCount >= modules.length && passedLabsCount >= modules.length;
+  const isCertificateUnlocked = passedLabsCount >= modules.length;
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +58,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
         <div>
           <span style={{ fontSize: '0.85rem', textTransform: 'uppercase', color: 'var(--color-cyan)', fontWeight: 'bold', letterSpacing: '0.05em' }}>Welcome back, Cadet</span>
           <h1 style={{ fontSize: '2.2rem', margin: '4px 0 8px 0' }}>{username}</h1>
-          <p style={{ fontSize: '0.95rem' }}>Master each flight panel below to qualify for the Tech VA Certification Exam.</p>
+          <p style={{ fontSize: '0.95rem' }}>Master each flight panel below to qualify for the Tech VA Certification.</p>
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }} className="margin-reset-mobile">
@@ -81,16 +80,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
           <div className="stat-info">
             <p>Lessons Completed</p>
             <h3>{completedChaptersCount} / {totalChapters}</h3>
-          </div>
-        </div>
-
-        <div className="glass-panel stat-card">
-          <div className="stat-icon" style={{ background: 'rgba(168, 85, 247, 0.1)', color: 'var(--color-purple)' }}>
-            <HelpCircle size={24} />
-          </div>
-          <div className="stat-info">
-            <p>Quizzes Passed</p>
-            <h3>{passedQuizzesCount} / {modules.length}</h3>
           </div>
         </div>
 
@@ -133,10 +122,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
           // Calculate module status
           const totalChaptersMod = m.chapters.length;
           const completedChaptersMod = m.chapters.filter(c => progress.completedChapters.includes(c.id)).length;
-          const isQuizPassed = progress.passedQuizzes.includes(m.id);
           const isLabPassed = progress.passedLabs.includes(m.id);
 
-          const isModuleDone = completedChaptersMod === totalChaptersMod && isQuizPassed && isLabPassed;
+          const isModuleDone = completedChaptersMod === totalChaptersMod && isLabPassed;
 
           return (
             <div 
@@ -157,12 +145,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
               <p style={{ fontSize: '0.85rem', flex: 1, marginBottom: '16px' }}>{m.description}</p>
 
               {/* Progress breakdown */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
                 <span style={{ color: completedChaptersMod === totalChaptersMod ? '#10b981' : '#94a3b8' }}>
                   📖 Lessons ({completedChaptersMod}/{totalChaptersMod})
-                </span>
-                <span style={{ color: isQuizPassed ? '#10b981' : '#94a3b8' }}>
-                  ❓ Quiz ({isQuizPassed ? 'Passed' : 'Pending'})
                 </span>
                 <span style={{ color: isLabPassed ? '#10b981' : '#94a3b8' }}>
                   💻 Lab ({isLabPassed ? 'Mastered' : 'Pending'})
@@ -173,36 +158,27 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectModule, onSelectEx
         })}
       </div>
 
-      {/* Final Exam Section */}
-      <div className="glass-panel" style={{ marginTop: '40px', padding: '32px', textAlign: 'center', border: isExamUnlocked ? '1px solid rgba(251, 191, 36, 0.3)' : '1px solid var(--border-color)', background: isExamUnlocked ? 'rgba(251, 191, 36, 0.02)' : '' }}>
-        <h2 style={{ fontSize: '1.5rem', marginBottom: '10px', color: isExamUnlocked ? '#fbbf24' : 'var(--text-primary)' }}>
-          🎓 Cumulative Certification Exam
+      {/* Final Graduation Section */}
+      <div className="glass-panel" style={{ marginTop: '40px', padding: '32px', textAlign: 'center', border: isCertificateUnlocked ? '1px solid rgba(251, 191, 36, 0.3)' : '1px solid var(--border-color)', background: isCertificateUnlocked ? 'rgba(251, 191, 36, 0.02)' : '' }}>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '10px', color: isCertificateUnlocked ? '#fbbf24' : 'var(--text-primary)' }}>
+          🎓 Senior Tech VA Graduation
         </h2>
         <p style={{ maxWidth: '600px', margin: '0 auto 20px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          {isExamUnlocked 
-            ? "You have completed all 7 modules! You are eligible to take the 35-question final exam. Passing with an 80% score or higher awards your Senior Tech VA graduation certificate."
-            : "Complete all curriculum checks (lessons, quizzes, and interactive flight labs) for all 7 topics to unlock the final certification exam."
+          {isCertificateUnlocked 
+            ? "Congratulations! You have completed all 7 training modules and mastered all interactive flight labs. You are now fully qualified to claim your official graduation certificate."
+            : "Complete all curriculum checks (lessons and interactive flight simulator labs) for all 7 topics to unlock your graduation certificate."
           }
         </p>
         
-        {progress.examPassed ? (
-          <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '10px' }}>
-            <span style={{ color: '#10b981', fontWeight: 'bold' }}>✓ Exam Passed (Score: {progress.examScore}%)</span>
-            <button className="btn btn-accent" onClick={onSelectExam} style={{ background: 'var(--gradient-gold)', color: 'black' }}>
-              View Active Certificate
-            </button>
-          </div>
-        ) : (
-          <button 
-            className={`btn ${isExamUnlocked ? 'btn-accent' : 'btn-secondary'}`}
-            disabled={!isExamUnlocked}
-            onClick={onSelectExam}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-          >
-            <PlayCircle size={18} />
-            <span>Launch Certification Exam</span>
-          </button>
-        )}
+        <button 
+          className={`btn ${isCertificateUnlocked ? 'btn-accent' : 'btn-secondary'}`}
+          disabled={!isCertificateUnlocked}
+          onClick={onSelectCertificate}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: isCertificateUnlocked ? 'var(--gradient-gold)' : '', color: isCertificateUnlocked ? 'black' : '' }}
+        >
+          <PlayCircle size={18} />
+          <span>{isCertificateUnlocked ? 'Claim & View Graduation Certificate' : 'Certificate Locked'}</span>
+        </button>
       </div>
 
       {/* Settings Modal (Supabase credentials configuration) */}
